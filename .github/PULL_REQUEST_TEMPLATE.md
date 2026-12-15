@@ -15,5 +15,5 @@
 ## チェックリスト
 - [ ] PR のベースが `AIT-OOP2-2026/webapp-G17` の `main` になっている（`webapp-G00` 宛てではない）
 - [ ] モデル・Blueprint を追加した場合、`models/__init__.py` / `routes/__init__.py` に登録した
-- [ ] 外部ライブラリを追加した場合、`.github/workflows/ci.yml` と `README.md` も更新した
+- [ ] 外部ライブラリを追加した場合、`requirements.txt` と `README.md` も更新した
 - [ ] `my_database.db` や不要なデバッグコードが含まれていない
