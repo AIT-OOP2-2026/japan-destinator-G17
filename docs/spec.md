@@ -124,7 +124,7 @@ distance_km = haversine(prefecture.lat, prefecture.lon, lat, lon)
 
 ### 完了条件
 
-全員に共通: `python -m pytest tests` がすべて通り、`python app.py` で担当画面を操作して確認し、PR がマージされている。
+全員に共通: CI（ruff と pytest）がすべて通り、`python app.py` で担当画面を操作して確認し、PR がマージされている。
 
 **A**
 - [ ] 何度起動しても Prefecture が47件のままである

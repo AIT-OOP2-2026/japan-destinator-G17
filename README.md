@@ -40,7 +40,7 @@
 ├── .github/
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/
-│       └── ci.yml                 # GitHub Actions CI（単体テスト）
+│       └── ci.yml                 # GitHub Actions CI（ruff と単体テスト）
 ├── data/
 │   ├── prefectures.json           # 都道府県庁所在地の緯度経度
 │   └── japan_land.geojson         # 日本の陸地の地図データ
@@ -78,6 +78,7 @@
 ├── .python-version
 ├── app.py
 ├── requirements.txt
+├── ruff.toml                      # ruff（コードの検査）の設定
 └── README.md
 ```
 
@@ -114,6 +115,7 @@ Flask==3.1.3
 geopandas==1.2.1
 peewee==4.5.3
 pytest==9.2.0
+ruff==0.17.7
 ```
 
 ---
