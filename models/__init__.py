@@ -1,14 +1,18 @@
 from .db import db
-from .JD import JD
+from .user import User
+from .product import Product
+from .order import Order
+from .japan_destinator import JapanDestinator
 
-# 管理するモデル一覧
 MODELS = [
-    JD,
+    User,
+    Product,
+    Order,
+    JapanDestinator,
 ]
 
 
 def initialize_database():
-    """テーブルが存在しない場合は作成する"""
     db.connect(reuse_if_open=True)
     db.create_tables(MODELS, safe=True)
     db.close()
