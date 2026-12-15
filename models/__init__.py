@@ -1,18 +1,14 @@
-from peewee import SqliteDatabase
 from .db import db
-from .user import User
-from .product import Product
-from .order import Order
+from .JD import JD
 
-# モデルのリストを定義しておくと、後でまとめて登録しやすくなります
+# 管理するモデル一覧
 MODELS = [
-    User,
-    Product,
-    Order,
+    JD,
 ]
 
-# データベースの初期化関数
+
 def initialize_database():
-    db.connect()
+    """テーブルが存在しない場合は作成する"""
+    db.connect(reuse_if_open=True)
     db.create_tables(MODELS, safe=True)
     db.close()
