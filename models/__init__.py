@@ -1,13 +1,11 @@
 from .db import db
-from .user import User
-from .product import Product
-from .order import Order
 from .japan_destinator import JapanDestinator
+from .prefecture import Prefecture
+from .user import User
 
 MODELS = [
     User,
-    Product,
-    Order,
+    Prefecture,
     JapanDestinator,
 ]
 
