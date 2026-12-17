@@ -9,6 +9,9 @@ from shapely.ops import unary_union
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOCAL_JAPAN_GEOJSON = BASE_DIR / "data" / "japan_land.geojson"
+JAPAN_LAT_BOUNDS = (20.4, 45.6)
+JAPAN_LON_BOUNDS = (122.9, 154.0)
+DEFAULT_MAX_ATTEMPTS = 50000
 
 _JAPAN_POLYGON: BaseGeometry | None = None
 
@@ -76,59 +79,29 @@ def reset_japan_polygon_cache() -> None:
     _JAPAN_POLYGON = None
 
 
-def _coordinate_bounds(main_islands_only: bool) -> tuple[float, float, float, float]:
-    if main_islands_only:
-        return 30.0, 45.6, 129.0, 145.9
-    return 20.4, 45.6, 122.9, 154.0
-
-
-def get_random_japan_land_coords(
-    n: int = 1,
-    main_islands_only: bool = False,
-    max_attempts: int = 50000,
+def get_random_japan_land_point(
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     polygon: BaseGeometry | None = None,
-) -> list[tuple[float, float]]:
-    if n < 0:
-        raise ValueError("n は 0 以上を指定してください")
-    if n == 0:
-        return []
+) -> tuple[float, float]:
     if max_attempts < 1:
         raise ValueError("max_attempts は 1 以上を指定してください")
-
-    min_lat, max_lat, min_lon, max_lon = _coordinate_bounds(main_islands_only)
 
     japan_polygon = polygon if polygon is not None else get_japan_polygon()
     if japan_polygon is None or japan_polygon.is_empty:
         raise ValueError("日本ポリゴンが空のため座標を生成できません")
 
-    results: list[tuple[float, float]] = []
-    attempts = 0
+    min_lat, max_lat = JAPAN_LAT_BOUNDS
+    min_lon, max_lon = JAPAN_LON_BOUNDS
 
-    while len(results) < n:
-        if attempts >= max_attempts:
-            raise RuntimeError(
-                f"指定された試行上限（{max_attempts}回）内に {n} 件の陸地座標を生成できませんでした"
-            )
-        attempts += 1
-
+    # 狭い島嶼ポリゴンなど当たりにくいケースで無限ループしないよう試行回数を制限する
+    for _ in range(max_attempts):
         lat = random.uniform(min_lat, max_lat)
         lon = random.uniform(min_lon, max_lon)
 
         # Shapely の contains は (経度, 緯度) 順で評価するため入れ替えて渡す
         if japan_polygon.contains(Point(lon, lat)):
-            results.append((lat, lon))
+            return (lat, lon)
 
-    return results
-
-
-def get_random_japan_land_point(
-    main_islands_only: bool = False,
-    max_attempts: int = 50000,
-    polygon: BaseGeometry | None = None,
-) -> tuple[float, float]:
-    return get_random_japan_land_coords(
-        n=1,
-        main_islands_only=main_islands_only,
-        max_attempts=max_attempts,
-        polygon=polygon,
-    )[0]
+    raise RuntimeError(
+        f"指定された試行上限（{max_attempts}回）内に陸地座標を生成できませんでした"
+    )

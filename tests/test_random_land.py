@@ -5,7 +5,6 @@ import pytest
 from shapely.geometry import box, mapping
 
 from routes.random_land import (
-    get_random_japan_land_coords,
     get_random_japan_land_point,
     load_japan_polygon,
 )
@@ -51,32 +50,8 @@ def test_load_japan_polygon_empty_features_raises_runtime_error(tmp_path: Path):
         load_japan_polygon(geojson_path)
 
 
-# 指定したポリゴン内のランダム座標を要求件数ぶん取得できる
-def test_get_random_japan_land_coords_within_polygon():
-    dummy_polygon = box(135.0, 34.5, 136.5, 35.5)
-
-    coords = get_random_japan_land_coords(
-        n=3,
-        main_islands_only=True,
-        polygon=dummy_polygon,
-    )
-
-    assert len(coords) == 3
-    for lat, lon in coords:
-        assert 34.5 <= lat <= 35.5
-        assert 135.0 <= lon <= 136.5
-
-
-# n が負数の場合は ValueError になる
-def test_get_random_japan_land_coords_negative_n_raises_value_error():
-    dummy_polygon = box(135.0, 34.5, 136.5, 35.5)
-
-    with pytest.raises(ValueError):
-        get_random_japan_land_coords(n=-1, polygon=dummy_polygon)
-
-
 # 指定ポリゴンから (緯度, 経度) のタプルを 1 点取得できる
-def test_get_random_japan_land_point_returns_tuple():
+def test_get_random_japan_land_point_returns_tuple_in_polygon():
     dummy_polygon = box(139.0, 35.0, 140.0, 36.0)
 
     lat, lon = get_random_japan_land_point(polygon=dummy_polygon)
@@ -87,14 +62,17 @@ def test_get_random_japan_land_point_returns_tuple():
     assert 139.0 <= lon <= 140.0
 
 
+# max_attempts が 1 未満の場合は ValueError になる
+def test_get_random_japan_land_point_invalid_attempts_raises_value_error():
+    dummy_polygon = box(139.0, 35.0, 140.0, 36.0)
+
+    with pytest.raises(ValueError):
+        get_random_japan_land_point(max_attempts=0, polygon=dummy_polygon)
+
+
 # 探索範囲外ポリゴンで試行上限に達した場合は RuntimeError になる
-def test_exceeds_max_attempts_raises_runtime_error():
+def test_get_random_japan_land_point_exceeds_attempts_raises_runtime_error():
     outside_polygon = box(10.0, 10.0, 11.0, 11.0)
 
     with pytest.raises(RuntimeError):
-        get_random_japan_land_coords(
-            n=1,
-            main_islands_only=True,
-            max_attempts=5,
-            polygon=outside_polygon,
-        )
+        get_random_japan_land_point(max_attempts=5, polygon=outside_polygon)
