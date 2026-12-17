@@ -1,10 +1,10 @@
-from .user import user_bp
-from .product import product_bp
-from .order import order_bp
+# 担当: B（ユーザーと全体）
+# Author: k20073kk
 
-# Blueprintをリストとしてまとめる
+from .user import user_bp
+
+
+# アプリで使用するBlueprintをまとめて管理する
 blueprints = [
-  user_bp,
-  product_bp,
-  order_bp
+    user_bp,
 ]
