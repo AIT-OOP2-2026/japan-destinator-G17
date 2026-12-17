@@ -50,6 +50,15 @@ def test_load_japan_polygon_empty_features_raises_runtime_error(tmp_path: Path):
         load_japan_polygon(geojson_path)
 
 
+# JSON のトップレベルがオブジェクト以外の場合は RuntimeError になる
+def test_load_japan_polygon_non_dict_json_raises_runtime_error(tmp_path: Path) -> None:
+    geojson_path = tmp_path / "invalid_type.geojson"
+    geojson_path.write_text("[]", encoding="utf-8")
+
+    with pytest.raises(RuntimeError):
+        load_japan_polygon(geojson_path)
+
+
 # 指定ポリゴンから (緯度, 経度) のタプルを 1 点取得できる
 def test_get_random_japan_land_point_returns_tuple_in_polygon():
     dummy_polygon = box(139.0, 35.0, 140.0, 36.0)
