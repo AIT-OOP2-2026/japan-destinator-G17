@@ -1,17 +1,21 @@
 from .db import db
-from .user import User
-from .product import Product
+from .japan_destinator import JapanDestinator
 from .order import Order
+from .prefecture import Prefecture, seed_prefectures
+from .product import Product
+from .user import User
 
-# モデルのリストを定義しておくと、後でまとめて登録しやすくなります
 MODELS = [
     User,
     Product,
     Order,
+    Prefecture,
+    JapanDestinator,
 ]
 
-# データベースの初期化関数
-def initialize_database():
-    db.connect()
+
+def initialize_database() -> None:
+    db.connect(reuse_if_open=True)
     db.create_tables(MODELS, safe=True)
+    seed_prefectures()
     db.close()
