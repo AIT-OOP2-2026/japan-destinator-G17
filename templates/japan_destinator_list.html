@@ -1,69 +1,59 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <title>登録結果一覧</title>
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='base-style.css') }}"
-    >
+    <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
 </head>
 <body>
     <h1>登録結果一覧</h1>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <p class="{{ category }}">{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+    <ul class="breadcrumb">
+        <li><a href="{{ url_for('index') }}">HOME</a></li>
+        <li>登録結果一覧</li>
+    </ul>
 
     <p>
-        <a href="{{ url_for('japan_destinator.add_destination') }}">
-            新規登録
+        <a href="{{ url_for('japan_destinator.add') }}">
+            新しい登録結果を追加
         </a>
     </p>
 
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>ユーザー</th>
-                <th>都道府県</th>
-                <th>ランダム緯度</th>
-                <th>ランダム経度</th>
-                <th>距離(km)</th>
-                <th>登録日時</th>
-                <th>操作</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for item in destinations %}
+    {% if destinations %}
+        <table>
+            <thead>
                 <tr>
-                    <td>{{ item.id }}</td>
-                    <td>{{ item.user.name }}</td>
-                    <td>{{ item.prefecture.name }}</td>
-                    <td>{{ item.random_lat }}</td>
-                    <td>{{ item.random_lon }}</td>
-                    <td>{{ item.distance_km }}</td>
-                    <td>{{ item.created_at }}</td>
-                    <td>
-                        <a href="{{ url_for(
-                            'japan_destinator.edit_destination',
-                            item_id=item.id
-                        ) }}">
-                            編集
-                        </a>
-                    </td>
+                    <th>ユーザー名</th>
+                    <th>都道府県</th>
+                    <th>緯度</th>
+                    <th>経度</th>
+                    <th>距離（km）</th>
+                    <th>登録日時</th>
+                    <th>編集</th>
                 </tr>
-            {% else %}
-                <tr>
-                    <td colspan="8">
-                        登録結果はありません。
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for item in destinations %}
+                    <tr>
+                        <td>{{ item.user.name }}</td>
+                        <td>{{ item.prefecture.name }}</td>
+                        <td>{{ item.random_lat }}</td>
+                        <td>{{ item.random_lon }}</td>
+                        <td>{{ "%.1f"|format(item.distance_km) }}</td>
+                        <td>{{ item.created_at }}</td>
+                        <td>
+                            <a href="{{ url_for(
+                                'japan_destinator.edit',
+                                japan_destinator_id=item.id
+                            ) }}">編集</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>まだ登録がありません</p>
+    {% endif %}
 </body>
 </html>
