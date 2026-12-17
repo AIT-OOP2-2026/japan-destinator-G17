@@ -7,7 +7,9 @@ CIは、PRの作成や更新をするたびに自動でテストやビルドを�
 ## 2. CIのワークフロー
 
 1. PRが作成または更新されると、CIが自動でテストやビルドを実行する。
-2. GitHub Actions上でPython 3.14環境を構築し、必要なライブラリをインストールして `python -m pytest tests` を実行する。
+2. GitHub Actions上でPython 3.14環境を構築し、必要なライブラリをインストールして、次の2つを並行して実行する。
+   - `Run ruff`: `python -m ruff check .` で、未使用の import や未定義の変数などのミスを確認する。
+   - `Run pytest`: `python -m pytest tests` で単体テストを実行する。
 3. 実行結果がPR画面の下部に表示される(見方は6の項目を参照)
 4. 失敗した場合は原因を修正して同じブランチに再度pushし、CIがすべて成功した状態でマージする。
 
@@ -20,6 +22,7 @@ CIは、PRの作成や更新をするたびに自動でテストやビルドを�
 
 1. PR画面の下部にある失敗したチェックの **「Details」** を開き、赤くなっているステップのログを確認する。
 2. よくある原因を確認する。
+   - `Check code` の失敗: 未使用の import や未定義の変数などがある。表示されたファイルと行を見て直す。`python -m ruff check --fix .` で自動で直せるものもある
    - テストの失敗: 既存のモデルやルートを変更した影響で `tests/` 内のテストが落ちている
    - `ModuleNotFoundError`: 新しいライブラリを追加したが、`requirements.txt`（または `.github/workflows/ci.yml`）に追記していない
    - 構文エラー・importエラー: ファイル名や関数名の変更漏れがある
@@ -27,9 +30,10 @@ CIは、PRの作成や更新をするたびに自動でテストやビルドを�
 
 ## 5. PRを出す前の事前確認（推奨）
 
-pushする前に手元でテストを実行しておくと、CIの失敗を事前に防げます。
+pushする前に手元で次の2つを実行しておくと、CIの失敗を事前に防げます。ruffが入っていない場合は、先に `pip install -r requirements.txt` を実行してください。
 
 ```bash
+python -m ruff check .
 python -m pytest tests
 ```
 

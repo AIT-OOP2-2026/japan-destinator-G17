@@ -6,6 +6,7 @@
 - 
 
 ## 動作確認
+- [ ] `python -m ruff check .` でエラーが出ない
 - [ ] `python -m pytest tests` がすべて通る
 - [ ] `python app.py` で起動し、対象画面の操作を確認した
 - [ ] Pythonのコードを書いた場合、テストコードを追加・更新した
