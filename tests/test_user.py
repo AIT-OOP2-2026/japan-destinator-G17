@@ -169,3 +169,49 @@ def test_edit_missing_user(client):
 
     assert response.status_code == 302
     assert response.headers["Location"] == "/users/"
+
+
+# ユーザーが0件の場合は、未登録メッセージを表示する
+def test_user_list_empty(client):
+    response = client.get("/users/")
+
+    assert response.status_code == 200
+    assert "まだ登録がありません" in response.text
+
+
+# ユーザー一覧に登録済みの名前が表示される
+def test_user_list_shows_names(client):
+    User.create(name="田中")
+    User.create(name="佐藤")
+
+    response = client.get("/users/")
+
+    assert response.status_code == 200
+    assert "田中" in response.text
+    assert "佐藤" in response.text
+
+
+# 編集時に空白だけの名前を入力するとエラーになる
+def test_edit_user_whitespace_name(client):
+    user = User.create(name="田中")
+
+    response = client.post(
+        f"/users/edit/{user.id}",
+        data={"name": "   "},
+    )
+
+    assert response.status_code == 400
+    assert "ユーザー名を入力してください" in response.text
+    assert User.get_by_id(user.id).name == "田中"
+
+
+# 存在しないユーザーIDにPOSTした場合は一覧へ戻る
+def test_edit_missing_user_post(client):
+    response = client.post(
+        "/users/edit/999",
+        data={"name": "佐藤"},
+    )
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/users/"
+    assert User.select().count() == 0
