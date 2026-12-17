@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>都道府県一覧 - Japan_Destinator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>都道府県一覧</h1>
+    <p><a href="{{ url_for('index') }}">ホームへ戻る</a></p>
+
+    {% if prefectures %}
+      <table>
+        <thead>
+          <tr>
+            <th>都道府県名</th>
+            <th>都道府県庁所在地</th>
+            <th>緯度</th>
+            <th>経度</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for prefecture in prefectures %}
+            <tr>
+              <td>{{ prefecture.name }}</td>
+              <td>{{ prefecture.capital }}</td>
+              <td>{{ prefecture.lat }}</td>
+              <td>{{ prefecture.lon }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>まだ登録がありません</p>
+    {% endif %}
+  </main>
+</body>
+</html>
