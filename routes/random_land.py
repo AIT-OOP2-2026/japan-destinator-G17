@@ -54,7 +54,7 @@ def load_japan_polygon(local_path: Path = LOCAL_JAPAN_GEOJSON) -> BaseGeometry:
         with local_file.open(encoding="utf-8") as f:
             data = json.load(f)
         if not isinstance(data, dict):
-            raise ValueError("GeoJSON の形式が不正です")
+            raise TypeError("GeoJSON の形式が不正です")
         return _extract_japan_geometry(data)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         raise RuntimeError(f"日本ポリゴンの読み込みに失敗しました: {exc}") from exc
