@@ -41,12 +41,15 @@ def test_user_id_auto_increment(test_db):
     assert user.id is not None
 
 
-# ホーム画面を正常に表示できる
+# ホーム画面を正常に表示でき、3つの一覧へのリンクが含まれる
 def test_index_page(client):
     response = client.get("/")
 
     assert response.status_code == 200
     assert "Japan Destinator" in response.text
+    assert "/users/" in response.text
+    assert "/prefectures/" in response.text
+    assert "/japan_destinators/" in response.text
 
 
 # ユーザー一覧画面を正常に表示できる
