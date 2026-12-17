@@ -1,17 +1,18 @@
+# 担当: B（ユーザーと全体）
+# Author: k20073kk
+
 from .db import db
 from .user import User
-from .product import Product
-from .order import Order
 
-# モデルのリストを定義しておくと、後でまとめて登録しやすくなります
+
+# アプリで使用するモデルをまとめて管理する
 MODELS = [
     User,
-    Product,
-    Order,
 ]
 
-# データベースの初期化関数
-def initialize_database():
+
+# モデルを共通DBに登録し、必要なテーブルを作成する
+def initialize_database() -> None:
     db.connect()
     db.create_tables(MODELS, safe=True)
     db.close()
