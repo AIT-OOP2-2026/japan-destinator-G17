@@ -1,0 +1,5 @@
+target-version = "py314"
+
+[lint]
+# import の順番は動作に影響しないので、CI を失敗させない
+ignore = ["I001"]
