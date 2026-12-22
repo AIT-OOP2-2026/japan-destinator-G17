@@ -2,6 +2,8 @@ import math
 
 from models import JapanDestinator
 
+MAX_HISTOGRAM_BINS = 1000
+
 
 def build_distance_histogram(
     distances: list[float],
@@ -15,9 +17,13 @@ def build_distance_histogram(
         raise ValueError("distances must be finite non-negative numbers")
 
     max_dist = max(distances)
-    upper_bound = (int(max_dist // step_km) + 1) * step_km
+    bin_count = int(max_dist // step_km) + 1
+    if bin_count > MAX_HISTOGRAM_BINS:
+        raise ValueError(f"too many histogram bins: {bin_count}")
+
+    upper_bound = bin_count * step_km
     edges = list(range(0, upper_bound + step_km, step_km))
-    counts = [0] * (len(edges) - 1)
+    counts = [0] * bin_count
 
     for dist in distances:
         idx = min(int(dist // step_km), len(counts) - 1)

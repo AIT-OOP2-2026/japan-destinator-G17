@@ -101,3 +101,8 @@ def test_index_empty_distances_shows_message(client, test_db):
 def test_build_distance_histogram_invalid_distance(invalid_distance):
     with pytest.raises(ValueError):
         build_distance_histogram([invalid_distance], step_km=200)
+
+# 区間数が上限（1000）を超える場合は ValueError を送出する
+def test_build_distance_histogram_too_many_bins():
+    with pytest.raises(ValueError):
+        build_distance_histogram([200_000.0], step_km=200)
