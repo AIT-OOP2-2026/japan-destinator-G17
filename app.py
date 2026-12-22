@@ -3,7 +3,7 @@ from models import initialize_database
 from routes import blueprints
 from routes.stats import (
     get_distance_histogram,
-    get_prefecture_avg_distances,
+    get_prefecture_stats,
     get_user_max_distances,
 )
 
@@ -19,7 +19,19 @@ for blueprint in blueprints:
 def index() -> str:
     hist_labels, hist_counts = get_distance_histogram()
     user_max_labels, user_max_values = get_user_max_distances()
-    pref_avg_labels, pref_avg_values = get_prefecture_avg_distances()
+    pref_avg_labels, pref_avg_values, pref_counts = get_prefecture_stats()
+    pref_rows = [
+        {
+            "label": label,
+            "avg_distance": avg_distance,
+            "count": count,
+        }
+        for label, avg_distance, count in zip(
+            pref_avg_labels,
+            pref_avg_values,
+            pref_counts,
+        )
+    ]
     return render_template(
         "index.html",
         hist_labels=hist_labels,
@@ -28,6 +40,7 @@ def index() -> str:
         user_max_values=user_max_values,
         pref_avg_labels=pref_avg_labels,
         pref_avg_values=pref_avg_values,
+        pref_rows=pref_rows,
     )
 
 

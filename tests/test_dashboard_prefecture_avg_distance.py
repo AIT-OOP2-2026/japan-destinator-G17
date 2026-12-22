@@ -6,7 +6,9 @@ from models import JapanDestinator, Prefecture, User
 from routes.stats import (
     MAX_PREF_AVG_ITEMS,
     build_prefecture_avg_distances,
+    build_prefecture_stats,
     get_prefecture_avg_distances,
+    get_prefecture_stats,
 )
 
 
@@ -49,7 +51,19 @@ def test_build_prefecture_avg_distances_too_many_items():
         build_prefecture_avg_distances(records)
 
 
-# DB から都道府県ごとの平均距離を集計できる
+# 都道府県ごとの平均距離と登録件数を同時に集計できる
+def test_build_prefecture_stats_with_counts():
+    labels, values, counts = build_prefecture_stats([
+        (1, "愛知県", 150.0, 2),
+        (2, "東京都", 540.78, 1),
+    ])
+
+    assert labels == ["東京都", "愛知県"]
+    assert values == [540.8, 150.0]
+    assert counts == [1, 2]
+
+
+# DB から都道府県ごとの平均距離と登録件数を集計できる
 def test_get_prefecture_avg_distances_from_db(test_db):
     with test_db.bind_ctx([User, Prefecture, JapanDestinator]):
         user = User.create(name="テスト太郎", age=20)
@@ -82,12 +96,16 @@ def test_get_prefecture_avg_distances_from_db(test_db):
         )
 
         labels, values = get_prefecture_avg_distances()
+        stats_labels, stats_values, stats_counts = get_prefecture_stats()
 
     assert labels == ["東京都", "愛知県"]
     assert values == [540.8, 150.0]
+    assert stats_labels == ["東京都", "愛知県"]
+    assert stats_values == [540.8, 150.0]
+    assert stats_counts == [1, 2]
 
 
-# 登録済みデータがあるとトップページに都道府県平均グラフの描画データが含まれる
+# 登録済みデータがあるとトップページに都道府県平均グラフと登録件数が含まれる
 def test_index_renders_prefecture_avg_distance_data(client, test_db):
     with test_db.bind_ctx([User, Prefecture, JapanDestinator]):
         user = User.create(name="テスト太郎", age=20)
@@ -106,6 +124,7 @@ def test_index_renders_prefecture_avg_distance_data(client, test_db):
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert "prefAvgDistanceChart" in body
+    assert "1件" in body
     assert "愛知県" in body or r"\u611b\u77e5\u770c" in body
 
 

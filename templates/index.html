@@ -50,8 +50,8 @@
             </section>
 
             <section class="card">
-                <h2>都道府県ごとの平均距離</h2>
-                {% if pref_avg_values %}
+                <h2>都道府県ごとの登録件数と平均距離</h2>
+                {% if pref_rows %}
                     <div class="chart-wrap">
                         <canvas
                             id="prefAvgDistanceChart"
@@ -59,6 +59,11 @@
                             data-values='{{ pref_avg_values | tojson }}'
                         ></canvas>
                     </div>
+                    <ul class="pref-summary-list">
+                        {% for row in pref_rows %}
+                            <li>{{ row.label }}: 平均 {{ row.avg_distance }} km（{{ row.count }}件）</li>
+                        {% endfor %}
+                    </ul>
                 {% else %}
                     <p class="empty-message">まだ都道府県ごとの距離データがありません。</p>
                 {% endif %}
@@ -68,149 +73,90 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+        function createBarChart(canvasId, config) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) {
+                return;
+            }
+            const labels = JSON.parse(canvas.dataset.labels || "[]");
+            const values = JSON.parse(canvas.dataset[config.dataKey] || "[]");
+            if (labels.length === 0 || values.length === 0) {
+                return;
+            }
+
+            new Chart(canvas, {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: [{
+                        label: config.seriesLabel,
+                        data: values,
+                        backgroundColor: config.backgroundColor,
+                        borderColor: config.borderColor,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: config.horizontal ? "y" : "x",
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: !config.horizontal,
+                            ticks: config.horizontal ? undefined : { precision: 0 },
+                            title: {
+                                display: true,
+                                text: config.xTitle
+                            }
+                        },
+                        y: {
+                            beginAtZero: config.horizontal,
+                            ticks: config.horizontal ? undefined : { precision: 0 },
+                            title: {
+                                display: true,
+                                text: config.yTitle
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         if (typeof Chart !== "undefined") {
-            const histCanvas = document.getElementById("distanceHistogramChart");
-            if (histCanvas) {
-                const histLabels = JSON.parse(histCanvas.dataset.labels || "[]");
-                const histCounts = JSON.parse(histCanvas.dataset.counts || "[]");
+            createBarChart("distanceHistogramChart", {
+                dataKey: "counts",
+                seriesLabel: "件数",
+                backgroundColor: "rgba(59, 130, 246, 0.45)",
+                borderColor: "rgba(37, 99, 235, 1)",
+                horizontal: false,
+                xTitle: "直線距離（km）",
+                yTitle: "件数"
+            });
 
-                if (histCounts.length > 0) {
-                    new Chart(histCanvas, {
-                        type: "bar",
-                        data: {
-                            labels: histLabels,
-                            datasets: [{
-                                label: "件数",
-                                data: histCounts,
-                                backgroundColor: "rgba(59, 130, 246, 0.45)",
-                                borderColor: "rgba(37, 99, 235, 1)",
-                                borderWidth: 1
-                            }]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: {
-                                    display: true
-                                }
-                            },
-                            scales: {
-                                x: {
-                                    title: {
-                                        display: true,
-                                        text: "直線距離（km）"
-                                    }
-                                },
-                                y: {
-                                    beginAtZero: true,
-                                    ticks: {
-                                        precision: 0
-                                    },
-                                    title: {
-                                        display: true,
-                                        text: "件数"
-                                    }
-                                }
-                            }
-                        }
-                    });
-                }
-            }
+            createBarChart("userMaxDistanceChart", {
+                dataKey: "values",
+                seriesLabel: "最長距離（km）",
+                backgroundColor: "rgba(16, 185, 129, 0.45)",
+                borderColor: "rgba(5, 150, 105, 1)",
+                horizontal: true,
+                xTitle: "最長距離（km）",
+                yTitle: "ユーザー"
+            });
 
-            const userMaxCanvas = document.getElementById("userMaxDistanceChart");
-            if (userMaxCanvas) {
-                const userLabels = JSON.parse(userMaxCanvas.dataset.labels || "[]");
-                const userValues = JSON.parse(userMaxCanvas.dataset.values || "[]");
-
-                if (userValues.length > 0) {
-                    new Chart(userMaxCanvas, {
-                        type: "bar",
-                        data: {
-                            labels: userLabels,
-                            datasets: [{
-                                label: "最長距離（km）",
-                                data: userValues,
-                                backgroundColor: "rgba(16, 185, 129, 0.45)",
-                                borderColor: "rgba(5, 150, 105, 1)",
-                                borderWidth: 1
-                            }]
-                        },
-                        options: {
-                            indexAxis: "y",
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: {
-                                    display: true
-                                }
-                            },
-                            scales: {
-                                x: {
-                                    beginAtZero: true,
-                                    title: {
-                                        display: true,
-                                        text: "最長距離（km）"
-                                    }
-                                },
-                                y: {
-                                    title: {
-                                        display: true,
-                                        text: "ユーザー"
-                                    }
-                                }
-                            }
-                        }
-                    });
-                }
-            }
-
-            const prefAvgCanvas = document.getElementById("prefAvgDistanceChart");
-            if (prefAvgCanvas) {
-                const prefLabels = JSON.parse(prefAvgCanvas.dataset.labels || "[]");
-                const prefValues = JSON.parse(prefAvgCanvas.dataset.values || "[]");
-
-                if (prefValues.length > 0) {
-                    new Chart(prefAvgCanvas, {
-                        type: "bar",
-                        data: {
-                            labels: prefLabels,
-                            datasets: [{
-                                label: "平均距離（km）",
-                                data: prefValues,
-                                backgroundColor: "rgba(245, 158, 11, 0.45)",
-                                borderColor: "rgba(217, 119, 6, 1)",
-                                borderWidth: 1
-                            }]
-                        },
-                        options: {
-                            indexAxis: "y",
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: {
-                                    display: true
-                                }
-                            },
-                            scales: {
-                                x: {
-                                    beginAtZero: true,
-                                    title: {
-                                        display: true,
-                                        text: "平均距離（km）"
-                                    }
-                                },
-                                y: {
-                                    title: {
-                                        display: true,
-                                        text: "都道府県"
-                                    }
-                                }
-                            }
-                        }
-                    });
-                }
-            }
+            createBarChart("prefAvgDistanceChart", {
+                dataKey: "values",
+                seriesLabel: "平均距離（km）",
+                backgroundColor: "rgba(245, 158, 11, 0.45)",
+                borderColor: "rgba(217, 119, 6, 1)",
+                horizontal: true,
+                xTitle: "平均距離（km）",
+                yTitle: "都道府県"
+            });
         }
     </script>
 </body>
