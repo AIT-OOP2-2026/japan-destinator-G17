@@ -2,10 +2,11 @@ import math
 
 from peewee import fn
 
-from models import JapanDestinator, User
+from models import JapanDestinator, Prefecture, User
 
 MAX_HISTOGRAM_BINS = 1000
 MAX_USER_MAX_ITEMS = 1000
+MAX_PREF_AVG_ITEMS = 100
 
 
 def build_distance_histogram(
@@ -94,3 +95,64 @@ def get_user_max_distances() -> tuple[list[str], list[float]]:
         for row in query
     ]
     return build_user_max_distances(records)
+
+
+def build_prefecture_avg_distances(
+    records: list[tuple[int, str, float | None]],
+) -> tuple[list[str], list[float]]:
+    if not records:
+        return [], []
+
+    totals_by_pref: dict[int, tuple[str, float, int]] = {}
+    for pref_id, pref_name, distance_km in records:
+        if distance_km is None:
+            continue
+        if not math.isfinite(distance_km) or distance_km < 0:
+            raise ValueError("distance_km must be a finite non-negative number")
+
+        prev = totals_by_pref.get(pref_id)
+        if prev is None:
+            totals_by_pref[pref_id] = (pref_name, float(distance_km), 1)
+        else:
+            totals_by_pref[pref_id] = (
+                prev[0],
+                prev[1] + float(distance_km),
+                prev[2] + 1,
+            )
+
+    if not totals_by_pref:
+        return [], []
+
+    if len(totals_by_pref) > MAX_PREF_AVG_ITEMS:
+        raise ValueError(f"too many prefectures: {len(totals_by_pref)}")
+
+    averages = [
+        (pref_id, pref_name, total / count)
+        for pref_id, (pref_name, total, count) in totals_by_pref.items()
+    ]
+    sorted_items = sorted(
+        averages,
+        key=lambda item: (-item[2], item[1], item[0]),
+    )
+    labels = [name for _, name, _ in sorted_items]
+    values = [round(avg, 1) for _, _, avg in sorted_items]
+    return labels, values
+
+
+def get_prefecture_avg_distances() -> tuple[list[str], list[float]]:
+    query = (
+        JapanDestinator.select(
+            Prefecture.id.alias("pref_id"),
+            Prefecture.name.alias("pref_name"),
+            fn.AVG(JapanDestinator.distance_km).alias("avg_distance"),
+        )
+        .join(Prefecture)
+        .where(JapanDestinator.distance_km.is_null(False))
+        .group_by(Prefecture.id, Prefecture.name)
+        .dicts()
+    )
+    records = [
+        (row["pref_id"], row["pref_name"], row["avg_distance"])
+        for row in query
+    ]
+    return build_prefecture_avg_distances(records)

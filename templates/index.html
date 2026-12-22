@@ -48,6 +48,21 @@
                     <p class="empty-message">まだユーザーごとの距離データがありません。</p>
                 {% endif %}
             </section>
+
+            <section class="card">
+                <h2>都道府県ごとの平均距離</h2>
+                {% if pref_avg_values %}
+                    <div class="chart-wrap">
+                        <canvas
+                            id="prefAvgDistanceChart"
+                            data-labels='{{ pref_avg_labels | tojson }}'
+                            data-values='{{ pref_avg_values | tojson }}'
+                        ></canvas>
+                    </div>
+                {% else %}
+                    <p class="empty-message">まだ都道府県ごとの距離データがありません。</p>
+                {% endif %}
+            </section>
         </main>
     </div>
 
@@ -142,6 +157,53 @@
                                     title: {
                                         display: true,
                                         text: "ユーザー"
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            const prefAvgCanvas = document.getElementById("prefAvgDistanceChart");
+            if (prefAvgCanvas) {
+                const prefLabels = JSON.parse(prefAvgCanvas.dataset.labels || "[]");
+                const prefValues = JSON.parse(prefAvgCanvas.dataset.values || "[]");
+
+                if (prefValues.length > 0) {
+                    new Chart(prefAvgCanvas, {
+                        type: "bar",
+                        data: {
+                            labels: prefLabels,
+                            datasets: [{
+                                label: "平均距離（km）",
+                                data: prefValues,
+                                backgroundColor: "rgba(245, 158, 11, 0.45)",
+                                borderColor: "rgba(217, 119, 6, 1)",
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            indexAxis: "y",
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: true
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: "平均距離（km）"
+                                    }
+                                },
+                                y: {
+                                    title: {
+                                        display: true,
+                                        text: "都道府県"
                                     }
                                 }
                             }
