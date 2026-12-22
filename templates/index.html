@@ -2,15 +2,91 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>注文管理システム</title>
+    <title>Japan_Destinator ダッシュボード</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
 </head>
 <body>
-    <h1>注文管理システム</h1>
-    <ul>
-      <li><a href="{{ url_for('user.list') }}">ユーザー（顧客）</a></li>
-      <li><a href="{{ url_for('product.list') }}">製品</a></li>
-      <li><a href="{{ url_for('order.list') }}">注文</a></li>
-    </ul>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <h1>Japan_Destinator</h1>
+            <nav aria-label="メインナビゲーション">
+                <ul class="sidebar-nav">
+                    <li><a href="{{ url_for('index') }}">ダッシュボード</a></li>
+                    <li><a href="{{ url_for('user.list') }}">ユーザー一覧</a></li>
+                    <li><a href="{{ url_for('prefecture.list') }}">都道府県一覧</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <section class="card">
+                <h2>距離の分布ヒストグラム</h2>
+                {% if hist_counts %}
+                    <div class="chart-wrap">
+                        <canvas
+                            id="distanceHistogramChart"
+                            data-labels='{{ hist_labels | tojson }}'
+                            data-counts='{{ hist_counts | tojson }}'
+                        ></canvas>
+                    </div>
+                {% else %}
+                    <p class="empty-message">まだ距離データがありません。</p>
+                {% endif %}
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const canvas = document.getElementById("distanceHistogramChart");
+
+        if (canvas) {
+            const histLabels = JSON.parse(canvas.dataset.labels || "[]");
+            const histCounts = JSON.parse(canvas.dataset.counts || "[]");
+
+            if (histCounts.length > 0) {
+                new Chart(canvas, {
+                    type: "bar",
+                    data: {
+                        labels: histLabels,
+                        datasets: [{
+                            label: "件数",
+                            data: histCounts,
+                            backgroundColor: "rgba(59, 130, 246, 0.45)",
+                            borderColor: "rgba(37, 99, 235, 1)",
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: "直線距離（km）"
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0
+                                },
+                                title: {
+                                    display: true,
+                                    text: "件数"
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    </script>
 </body>
 </html>

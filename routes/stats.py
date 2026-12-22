@@ -1,0 +1,30 @@
+from models import JapanDestinator
+
+
+def build_distance_histogram(
+    distances: list[float],
+    step_km: int = 200,
+) -> tuple[list[str], list[int]]:
+    if not distances:
+        return [], []
+
+    max_dist = max(distances)
+    upper_bound = (int(max_dist // step_km) + 1) * step_km
+    edges = list(range(0, upper_bound + step_km, step_km))
+    counts = [0] * (len(edges) - 1)
+
+    for dist in distances:
+        idx = min(int(dist // step_km), len(counts) - 1)
+        counts[idx] += 1
+
+    labels = [f"{edges[i]}–{edges[i + 1]}km" for i in range(len(counts))]
+    return labels, counts
+
+
+def get_distance_histogram(step_km: int = 200) -> tuple[list[str], list[int]]:
+    distances = [
+        row.distance_km
+        for row in JapanDestinator.select(JapanDestinator.distance_km)
+        if row.distance_km is not None
+    ]
+    return build_distance_histogram(distances, step_km=step_km)
