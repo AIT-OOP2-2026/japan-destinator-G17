@@ -63,6 +63,13 @@ def test_build_prefecture_stats_with_counts():
     assert counts == [1, 2]
 
 
+# record_count が 0 以下の場合は ValueError を送出する
+@pytest.mark.parametrize("invalid_count", [0, -1])
+def test_build_prefecture_stats_invalid_count(invalid_count):
+    with pytest.raises(ValueError):
+        build_prefecture_stats([(1, "愛知県", 150.0, invalid_count)])
+
+
 # DB から都道府県ごとの平均距離と登録件数を集計できる
 def test_get_prefecture_avg_distances_from_db(test_db):
     with test_db.bind_ctx([User, Prefecture, JapanDestinator]):

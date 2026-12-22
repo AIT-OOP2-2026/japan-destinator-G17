@@ -17,14 +17,14 @@ def _validate_distance(distance_km: float | None) -> float | None:
     return float(distance_km)
 
 
-def _format_metric_ranking(
-    entries: dict[int, tuple[str, float]],
+def _rank_entries(
+    entries: dict[int, tuple[str, float, int]],
     *,
     max_items: int,
     limit_label: str,
-) -> tuple[list[str], list[float]]:
+) -> tuple[list[str], list[float], list[int]]:
     if not entries:
-        return [], []
+        return [], [], []
     if len(entries) > max_items:
         raise ValueError(f"too many {limit_label}: {len(entries)}")
 
@@ -32,9 +32,10 @@ def _format_metric_ranking(
         entries.items(),
         key=lambda item: (-item[1][1], item[1][0], item[0]),
     )
-    labels = [name for _, (name, _) in sorted_items]
-    values = [round(value, 1) for _, (_, value) in sorted_items]
-    return labels, values
+    labels = [name for _, (name, _, _) in sorted_items]
+    values = [round(value, 1) for _, (_, value, _) in sorted_items]
+    counts = [count for _, (_, _, count) in sorted_items]
+    return labels, values, counts
 
 
 def build_distance_histogram(
@@ -80,7 +81,7 @@ def build_user_max_distances(
     if not records:
         return [], []
 
-    max_by_user: dict[int, tuple[str, float]] = {}
+    max_by_user: dict[int, tuple[str, float, int]] = {}
     for user_id, user_name, distance_km in records:
         validated = _validate_distance(distance_km)
         if validated is None:
@@ -88,13 +89,14 @@ def build_user_max_distances(
 
         prev = max_by_user.get(user_id)
         if prev is None or validated > prev[1]:
-            max_by_user[user_id] = (user_name, validated)
+            max_by_user[user_id] = (user_name, validated, 1)
 
-    return _format_metric_ranking(
+    labels, values, _ = _rank_entries(
         max_by_user,
         max_items=MAX_USER_MAX_ITEMS,
         limit_label="users",
     )
+    return labels, values
 
 
 def get_user_max_distances() -> tuple[list[str], list[float]]:
@@ -129,8 +131,8 @@ def build_prefecture_stats(
             continue
 
         count = 1 if record_count is None else record_count
-        if count < 0:
-            raise ValueError("record_count must be non-negative")
+        if count <= 0:
+            raise ValueError("record_count must be positive")
 
         prev = totals_by_pref.get(pref_id)
         if prev is None:
@@ -145,22 +147,15 @@ def build_prefecture_stats(
     if not totals_by_pref:
         return [], [], []
 
-    averages = {
-        pref_id: (pref_name, total / count)
+    ranked_entries = {
+        pref_id: (pref_name, total / count, count)
         for pref_id, (pref_name, total, count) in totals_by_pref.items()
-        if count > 0
     }
-    labels, values = _format_metric_ranking(
-        averages,
+    return _rank_entries(
+        ranked_entries,
         max_items=MAX_PREF_AVG_ITEMS,
         limit_label="prefectures",
     )
-    sorted_prefs = sorted(
-        totals_by_pref.items(),
-        key=lambda item: (-item[1][1] / item[1][2], item[1][0], item[0]),
-    )
-    counts = [count for _, (_, _, count) in sorted_prefs]
-    return labels, values, counts
 
 
 def build_prefecture_avg_distances(

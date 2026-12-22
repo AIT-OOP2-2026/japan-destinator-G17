@@ -107,15 +107,14 @@
                     },
                     scales: {
                         x: {
-                            beginAtZero: !config.horizontal,
-                            ticks: config.horizontal ? undefined : { precision: 0 },
+                            beginAtZero: config.horizontal,
                             title: {
                                 display: true,
                                 text: config.xTitle
                             }
                         },
                         y: {
-                            beginAtZero: config.horizontal,
+                            beginAtZero: !config.horizontal,
                             ticks: config.horizontal ? undefined : { precision: 0 },
                             title: {
                                 display: true,
