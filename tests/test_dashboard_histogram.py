@@ -92,3 +92,12 @@ def test_index_empty_distances_shows_message(client, test_db):
 
     assert response.status_code == 200
     assert "まだ距離データがありません。" in response.get_data(as_text=True)
+
+# 負の距離・NaN・無限大が含まれる場合は ValueError を送出する
+@pytest.mark.parametrize(
+    "invalid_distance",
+    [-1.0, float("nan"), float("inf"), float("-inf")],
+)
+def test_build_distance_histogram_invalid_distance(invalid_distance):
+    with pytest.raises(ValueError):
+        build_distance_histogram([invalid_distance], step_km=200)

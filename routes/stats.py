@@ -1,3 +1,5 @@
+import math
+
 from models import JapanDestinator
 
 
@@ -9,8 +11,8 @@ def build_distance_histogram(
         raise ValueError("step_km must be positive")
     if not distances:
         return [], []
-    if any(dist < 0 for dist in distances):
-        raise ValueError("distances must be non-negative")
+    if any(not math.isfinite(dist) or dist < 0 for dist in distances):
+        raise ValueError("distances must be finite non-negative numbers")
 
     max_dist = max(distances)
     upper_bound = (int(max_dist // step_km) + 1) * step_km
