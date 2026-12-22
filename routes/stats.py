@@ -46,21 +46,21 @@ def get_distance_histogram(step_km: int = 200) -> tuple[list[str], list[int]]:
 
 
 def build_user_max_distances(
-    records: list[tuple[str, float | None]],
+    records: list[tuple[int, str, float | None]],
 ) -> tuple[list[str], list[float]]:
     if not records:
         return [], []
 
-    max_by_user: dict[str, float] = {}
-    for user_name, distance_km in records:
+    max_by_user: dict[int, tuple[str, float]] = {}
+    for user_id, user_name, distance_km in records:
         if distance_km is None:
             continue
         if not math.isfinite(distance_km) or distance_km < 0:
             raise ValueError("distance_km must be a finite non-negative number")
 
-        prev = max_by_user.get(user_name)
-        if prev is None or distance_km > prev:
-            max_by_user[user_name] = distance_km
+        prev = max_by_user.get(user_id)
+        if prev is None or distance_km > prev[1]:
+            max_by_user[user_id] = (user_name, distance_km)
 
     if not max_by_user:
         return [], []
@@ -70,16 +70,17 @@ def build_user_max_distances(
 
     sorted_items = sorted(
         max_by_user.items(),
-        key=lambda item: (-item[1], item[0]),
+        key=lambda item: (-item[1][1], item[1][0], item[0]),
     )
-    labels = [name for name, _ in sorted_items]
-    values = [round(dist, 1) for _, dist in sorted_items]
+    labels = [name for _, (name, _) in sorted_items]
+    values = [round(dist, 1) for _, (_, dist) in sorted_items]
     return labels, values
 
 
 def get_user_max_distances() -> tuple[list[str], list[float]]:
     query = (
         JapanDestinator.select(
+            User.id.alias("user_id"),
             User.name.alias("user_name"),
             fn.MAX(JapanDestinator.distance_km).alias("max_distance"),
         )
@@ -88,5 +89,8 @@ def get_user_max_distances() -> tuple[list[str], list[float]]:
         .group_by(User.id, User.name)
         .dicts()
     )
-    records = [(row["user_name"], row["max_distance"]) for row in query]
+    records = [
+        (row["user_id"], row["user_name"], row["max_distance"])
+        for row in query
+    ]
     return build_user_max_distances(records)

@@ -12,7 +12,7 @@ for blueprint in blueprints:
 
 
 @app.route("/")
-def index():
+def index() -> str:
     hist_labels, hist_counts = get_distance_histogram()
     user_max_labels, user_max_values = get_user_max_distances()
     return render_template(

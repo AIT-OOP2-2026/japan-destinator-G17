@@ -3,7 +3,11 @@ from datetime import datetime
 import pytest
 
 from models import JapanDestinator, Prefecture, User
-from routes.stats import build_user_max_distances, get_user_max_distances
+from routes.stats import (
+    MAX_USER_MAX_ITEMS,
+    build_user_max_distances,
+    get_user_max_distances,
+)
 
 
 # レコードが空の場合は空のラベルと値を返す
@@ -14,17 +18,18 @@ def test_build_user_max_distances_empty():
     assert values == []
 
 
-# ユーザーごとの最長距離を降順・小数第1位丸めで集計できる
+# ユーザーごとの最長距離を降順・小数第1位丸めで集計できる（同姓同名も別扱い）
 def test_build_user_max_distances_ranking_and_rounding():
     labels, values = build_user_max_distances([
-        ("A", 120.34),
-        ("B", 540.78),
-        ("A", 310.26),
-        ("C", None),
+        (1, "A", 120.34),
+        (2, "B", 540.78),
+        (1, "A", 310.26),
+        (3, "A", 200.0),
+        (4, "C", None),
     ])
 
-    assert labels == ["B", "A"]
-    assert values == [540.8, 310.3]
+    assert labels == ["B", "A", "A"]
+    assert values == [540.8, 310.3, 200.0]
 
 
 # 負数・NaN・無限大が含まれる場合は ValueError を送出する
@@ -34,7 +39,14 @@ def test_build_user_max_distances_ranking_and_rounding():
 )
 def test_build_user_max_distances_invalid_distance(invalid_distance):
     with pytest.raises(ValueError):
-        build_user_max_distances([("A", invalid_distance)])
+        build_user_max_distances([(1, "A", invalid_distance)])
+
+
+# MAX_USER_MAX_ITEMS を超えるユーザー数の場合は ValueError を送出する
+def test_build_user_max_distances_too_many_users():
+    records = [(i, f"user_{i}", 10.0) for i in range(MAX_USER_MAX_ITEMS + 1)]
+    with pytest.raises(ValueError):
+        build_user_max_distances(records)
 
 
 # DB からユーザーごとの最長距離を集計できる
