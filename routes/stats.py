@@ -1,8 +1,11 @@
 import math
 
-from models import JapanDestinator
+from peewee import fn
+
+from models import JapanDestinator, User
 
 MAX_HISTOGRAM_BINS = 1000
+MAX_USER_MAX_ITEMS = 1000
 
 
 def build_distance_histogram(
@@ -40,3 +43,50 @@ def get_distance_histogram(step_km: int = 200) -> tuple[list[str], list[int]]:
         if row.distance_km is not None
     ]
     return build_distance_histogram(distances, step_km=step_km)
+
+
+def build_user_max_distances(
+    records: list[tuple[str, float | None]],
+) -> tuple[list[str], list[float]]:
+    if not records:
+        return [], []
+
+    max_by_user: dict[str, float] = {}
+    for user_name, distance_km in records:
+        if distance_km is None:
+            continue
+        if not math.isfinite(distance_km) or distance_km < 0:
+            raise ValueError("distance_km must be a finite non-negative number")
+
+        prev = max_by_user.get(user_name)
+        if prev is None or distance_km > prev:
+            max_by_user[user_name] = distance_km
+
+    if not max_by_user:
+        return [], []
+
+    if len(max_by_user) > MAX_USER_MAX_ITEMS:
+        raise ValueError(f"too many users: {len(max_by_user)}")
+
+    sorted_items = sorted(
+        max_by_user.items(),
+        key=lambda item: (-item[1], item[0]),
+    )
+    labels = [name for name, _ in sorted_items]
+    values = [round(dist, 1) for _, dist in sorted_items]
+    return labels, values
+
+
+def get_user_max_distances() -> tuple[list[str], list[float]]:
+    query = (
+        JapanDestinator.select(
+            User.name.alias("user_name"),
+            fn.MAX(JapanDestinator.distance_km).alias("max_distance"),
+        )
+        .join(User)
+        .where(JapanDestinator.distance_km.is_null(False))
+        .group_by(User.id, User.name)
+        .dicts()
+    )
+    records = [(row["user_name"], row["max_distance"]) for row in query]
+    return build_user_max_distances(records)
