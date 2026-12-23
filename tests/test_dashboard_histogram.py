@@ -95,13 +95,16 @@ def test_index_empty_distances_shows_message(client, test_db):
 
 
 # 集計時に ValueError が発生した場合は空メッセージではなくエラー表示になる
-def test_index_histogram_value_error_shows_error_message(client, monkeypatch):
+def test_index_histogram_value_error_shows_error_message(
+    client, test_db, monkeypatch
+):
     def raise_value_error():
         raise ValueError("limit exceeded")
 
     monkeypatch.setattr("app.get_distance_histogram", raise_value_error)
 
-    response = client.get("/")
+    with test_db.bind_ctx([User, Prefecture, JapanDestinator]):
+        response = client.get("/")
 
     assert response.status_code == 200
     body = response.get_data(as_text=True)
