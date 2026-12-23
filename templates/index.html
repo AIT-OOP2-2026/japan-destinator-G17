@@ -2,25 +2,168 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>Japan Destinator</title>
+    <title>Japan Destinator ダッシュボード</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='base-style.css') }}">
 </head>
 <body>
-    <h1>Japan Destinator</h1>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <h1>Japan Destinator</h1>
+            <nav aria-label="メインナビゲーション">
+                <ul class="sidebar-nav">
+                    <li><a href="{{ url_for('index') }}">ダッシュボード</a></li>
+                    <li><a href="{{ url_for('user.list') }}">ユーザー一覧</a></li>
+                    <li><a href="{{ url_for('prefecture.list') }}">都道府県一覧</a></li>
+                    <li><a href="{{ url_for('japan_destinator.list') }}">登録結果一覧</a></li>
+                </ul>
+            </nav>
+        </aside>
 
-    <p>Japan Destinatorへようこそ！</p>
+        <main class="dashboard-main">
+            <section class="card">
+                <h2>距離の分布ヒストグラム</h2>
+                {% if hist_counts %}
+                    <div class="chart-wrap">
+                        <canvas
+                            id="distanceHistogramChart"
+                            data-labels='{{ hist_labels | tojson }}'
+                            data-counts='{{ hist_counts | tojson }}'
+                        ></canvas>
+                    </div>
+                {% elif hist_error %}
+                    <p class="error-message">{{ hist_error }}</p>
+                {% else %}
+                    <p class="empty-message">まだ距離データがありません。</p>
+                {% endif %}
+            </section>
 
-    <h2>メニュー</h2>
-    <ul>
-        <li>
-            <a href="{{ url_for('user.list') }}">ユーザー一覧</a>
-        </li>
-        <li>
-            <a href="{{ url_for('prefecture.list') }}">都道府県一覧</a>
-        </li>
-        <li>
-            <a href="{{ url_for('japan_destinator.list') }}">登録結果一覧</a>
-        </li>
-    </ul>
+            <section class="card">
+                <h2>ユーザーごとの最長距離</h2>
+                {% if user_max_values %}
+                    <div class="chart-wrap">
+                        <canvas
+                            id="userMaxDistanceChart"
+                            data-labels='{{ user_max_labels | tojson }}'
+                            data-values='{{ user_max_values | tojson }}'
+                        ></canvas>
+                    </div>
+                {% elif user_max_error %}
+                    <p class="error-message">{{ user_max_error }}</p>
+                {% else %}
+                    <p class="empty-message">まだユーザーごとの距離データがありません。</p>
+                {% endif %}
+            </section>
+
+            <section class="card">
+                <h2>都道府県ごとの登録件数と平均距離</h2>
+                {% if pref_rows %}
+                    <div class="chart-wrap">
+                        <canvas
+                            id="prefAvgDistanceChart"
+                            data-labels='{{ pref_avg_labels | tojson }}'
+                            data-values='{{ pref_avg_values | tojson }}'
+                        ></canvas>
+                    </div>
+                    <ul class="pref-summary-list">
+                        {% for row in pref_rows %}
+                            <li>{{ row.label }}: 平均 {{ row.avg_distance }} km（{{ row.count }}件）</li>
+                        {% endfor %}
+                    </ul>
+                {% elif pref_error %}
+                    <p class="error-message">{{ pref_error }}</p>
+                {% else %}
+                    <p class="empty-message">まだ都道府県ごとの距離データがありません。</p>
+                {% endif %}
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        function createBarChart(canvasId, config) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) {
+                return;
+            }
+            const labels = JSON.parse(canvas.dataset.labels || "[]");
+            const values = JSON.parse(canvas.dataset[config.dataKey] || "[]");
+            if (labels.length === 0 || values.length === 0) {
+                return;
+            }
+
+            new Chart(canvas, {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: [{
+                        label: config.seriesLabel,
+                        data: values,
+                        backgroundColor: config.backgroundColor,
+                        borderColor: config.borderColor,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: config.horizontal ? "y" : "x",
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: config.horizontal,
+                            title: {
+                                display: true,
+                                text: config.xTitle
+                            }
+                        },
+                        y: {
+                            beginAtZero: !config.horizontal,
+                            ticks: config.horizontal ? undefined : { precision: 0 },
+                            title: {
+                                display: true,
+                                text: config.yTitle
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        if (typeof Chart !== "undefined") {
+            createBarChart("distanceHistogramChart", {
+                dataKey: "counts",
+                seriesLabel: "件数",
+                backgroundColor: "rgba(59, 130, 246, 0.45)",
+                borderColor: "rgba(37, 99, 235, 1)",
+                horizontal: false,
+                xTitle: "直線距離（km）",
+                yTitle: "件数"
+            });
+
+            createBarChart("userMaxDistanceChart", {
+                dataKey: "values",
+                seriesLabel: "最長距離（km）",
+                backgroundColor: "rgba(16, 185, 129, 0.45)",
+                borderColor: "rgba(5, 150, 105, 1)",
+                horizontal: true,
+                xTitle: "最長距離（km）",
+                yTitle: "ユーザー"
+            });
+
+            createBarChart("prefAvgDistanceChart", {
+                dataKey: "values",
+                seriesLabel: "平均距離（km）",
+                backgroundColor: "rgba(245, 158, 11, 0.45)",
+                borderColor: "rgba(217, 119, 6, 1)",
+                horizontal: true,
+                xTitle: "平均距離（km）",
+                yTitle: "都道府県"
+            });
+        }
+    </script>
 </body>
 </html>
