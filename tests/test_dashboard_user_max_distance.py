@@ -52,8 +52,8 @@ def test_build_user_max_distances_too_many_users():
 # DB からユーザーごとの最長距離を集計できる
 def test_get_user_max_distances_from_db(test_db):
     with test_db.bind_ctx([User, Prefecture, JapanDestinator]):
-        user_a = User.create(name="ユーザーA", age=20)
-        user_b = User.create(name="ユーザーB", age=22)
+        user_a = User.create(name="ユーザーA")
+        user_b = User.create(name="ユーザーB")
         pref = Prefecture.get(Prefecture.name == "愛知県")
 
         JapanDestinator.create(

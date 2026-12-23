@@ -73,7 +73,7 @@ def test_build_prefecture_stats_invalid_count(invalid_count):
 # DB から都道府県ごとの平均距離と登録件数を集計できる
 def test_get_prefecture_avg_distances_from_db(test_db):
     with test_db.bind_ctx([User, Prefecture, JapanDestinator]):
-        user = User.create(name="テスト太郎", age=20)
+        user = User.create(name="テスト太郎")
         aichi = Prefecture.get(Prefecture.name == "愛知県")
         tokyo = Prefecture.get(Prefecture.name == "東京都")
 

@@ -66,7 +66,7 @@ def test_get_distance_histogram_from_db(test_db):
 # 登録済みの距離データがあるとトップページにヒストグラムの描画データが含まれる
 def test_index_renders_histogram_data(client, test_db):
     with test_db.bind_ctx([User, Prefecture, JapanDestinator]):
-        user = User.create(name="テスト太郎", age=20)
+        user = User.create(name="テスト太郎")
         pref = Prefecture.get(Prefecture.name == "愛知県")
         JapanDestinator.create(
             user=user,
@@ -93,6 +93,22 @@ def test_index_empty_distances_shows_message(client, test_db):
     assert response.status_code == 200
     assert "まだ距離データがありません。" in response.get_data(as_text=True)
 
+
+# 集計時に ValueError が発生した場合は空メッセージではなくエラー表示になる
+def test_index_histogram_value_error_shows_error_message(client, monkeypatch):
+    def raise_value_error():
+        raise ValueError("limit exceeded")
+
+    monkeypatch.setattr("app.get_distance_histogram", raise_value_error)
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert "距離ヒストグラムを集計できませんでした。" in body
+    assert "まだ距離データがありません。" not in body
+
+
 # 負の距離・NaN・無限大が含まれる場合は ValueError を送出する
 @pytest.mark.parametrize(
     "invalid_distance",
@@ -101,6 +117,7 @@ def test_index_empty_distances_shows_message(client, test_db):
 def test_build_distance_histogram_invalid_distance(invalid_distance):
     with pytest.raises(ValueError):
         build_distance_histogram([invalid_distance], step_km=200)
+
 
 # 区間数が上限（1000）を超える場合は ValueError を送出する
 def test_build_distance_histogram_too_many_bins():

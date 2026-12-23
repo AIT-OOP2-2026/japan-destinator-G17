@@ -30,6 +30,8 @@
                             data-counts='{{ hist_counts | tojson }}'
                         ></canvas>
                     </div>
+                {% elif hist_error %}
+                    <p class="error-message">{{ hist_error }}</p>
                 {% else %}
                     <p class="empty-message">まだ距離データがありません。</p>
                 {% endif %}
@@ -45,6 +47,8 @@
                             data-values='{{ user_max_values | tojson }}'
                         ></canvas>
                     </div>
+                {% elif user_max_error %}
+                    <p class="error-message">{{ user_max_error }}</p>
                 {% else %}
                     <p class="empty-message">まだユーザーごとの距離データがありません。</p>
                 {% endif %}
@@ -65,6 +69,8 @@
                             <li>{{ row.label }}: 平均 {{ row.avg_distance }} km（{{ row.count }}件）</li>
                         {% endfor %}
                     </ul>
+                {% elif pref_error %}
+                    <p class="error-message">{{ pref_error }}</p>
                 {% else %}
                     <p class="empty-message">まだ都道府県ごとの距離データがありません。</p>
                 {% endif %}
