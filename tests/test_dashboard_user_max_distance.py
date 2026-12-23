@@ -90,7 +90,7 @@ def test_get_user_max_distances_from_db(test_db):
 # 登録済みデータがあるとトップページに横棒グラフの描画データが含まれる
 def test_index_renders_user_max_distance_data(client, test_db):
     with test_db.bind_ctx([User, Prefecture, JapanDestinator]):
-        user = User.create(name="テスト太郎", age=20)
+        user = User.create(name="テスト太郎")
         pref = Prefecture.get(Prefecture.name == "愛知県")
         JapanDestinator.create(
             user=user,

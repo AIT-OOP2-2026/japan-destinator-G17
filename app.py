@@ -17,9 +17,21 @@ for blueprint in blueprints:
 
 @app.route("/")
 def index() -> str:
-    hist_labels, hist_counts = get_distance_histogram()
-    user_max_labels, user_max_values = get_user_max_distances()
-    pref_avg_labels, pref_avg_values, pref_counts = get_prefecture_stats()
+    try:
+        hist_labels, hist_counts = get_distance_histogram()
+    except ValueError:
+        hist_labels, hist_counts = [], []
+
+    try:
+        user_max_labels, user_max_values = get_user_max_distances()
+    except ValueError:
+        user_max_labels, user_max_values = [], []
+
+    try:
+        pref_avg_labels, pref_avg_values, pref_counts = get_prefecture_stats()
+    except ValueError:
+        pref_avg_labels, pref_avg_values, pref_counts = [], [], []
+
     pref_rows = [
         {
             "label": label,

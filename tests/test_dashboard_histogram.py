@@ -46,7 +46,7 @@ def test_build_distance_histogram_negative_distance():
 # DB から取得した距離データをもとにヒストグラムを集計できる
 def test_get_distance_histogram_from_db(test_db):
     with test_db.bind_ctx([User, Prefecture, JapanDestinator]):
-        user = User.create(name="テスト太郎", age=20)
+        user = User.create(name="テスト太郎")
         pref = Prefecture.get(Prefecture.name == "愛知県")
         JapanDestinator.create(
             user=user,
