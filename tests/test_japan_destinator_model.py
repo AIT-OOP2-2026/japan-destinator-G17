@@ -9,7 +9,7 @@ def test_create_and_query_japan_destinator():
     with test_db.bind_ctx(MODELS):
         test_db.create_tables(MODELS)
         try:
-            user = User.create(name="テスト太郎", age=25)
+            user = User.create(name="テスト太郎")
             pref = Prefecture.create(
                 name="東京都",
                 capital="新宿区",
