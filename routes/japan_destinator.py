@@ -22,12 +22,17 @@ japan_destinator_bp = Blueprint(
 )
 
 
-def get_form_data() -> tuple[str, Prefecture]:
-    """フォームからユーザー名と都道府県を取得する。"""
-    user_name = request.form.get("user_name", "").strip()
+def get_form_data() -> tuple[User, Prefecture]:
+    """フォームからユーザーと都道府県を取得する。"""
+    try:
+        user_id = int(request.form.get("user_id", ""))
+    except (ValueError, TypeError):
+        raise ValueError("ユーザーを選択してください。")
 
-    if not user_name:
-        raise ValueError("名前を入力してください。")
+    user = User.get_or_none(User.id == user_id)
+
+    if user is None:
+        raise ValueError("存在しないユーザーが指定されました。")
 
     try:
         prefecture_id = int(request.form.get("prefecture_id", ""))
@@ -41,11 +46,11 @@ def get_form_data() -> tuple[str, Prefecture]:
     if prefecture is None:
         raise ValueError("存在しない都道府県が指定されました。")
 
-    return user_name, prefecture
+    return user, prefecture
 
 
 def _save_destination(
-    user_name: str,
+    user: User,
     prefecture: Prefecture,
     lat: float,
     lon: float,
@@ -58,21 +63,18 @@ def _save_destination(
         lon,
     )
 
-    with JapanDestinator._meta.database.atomic():
-        user, _ = User.get_or_create(name=user_name)
-
-        JapanDestinator.create(
-            user=user,
-            prefecture=prefecture,
-            random_lat=lat,
-            random_lon=lon,
-            distance_km=distance,
-        )
+    JapanDestinator.create(
+        user=user,
+        prefecture=prefecture,
+        random_lat=lat,
+        random_lon=lon,
+        distance_km=distance,
+    )
 
 
 def _update_destination(
     destination: JapanDestinator,
-    user_name: str,
+    user: User,
     prefecture: Prefecture,
 ) -> None:
     """登録結果を編集する。ランダム座標は変更しない。"""
@@ -83,20 +85,24 @@ def _update_destination(
         destination.random_lon,
     )
 
-    with JapanDestinator._meta.database.atomic():
-        user, _ = User.get_or_create(name=user_name)
+    destination.user = user
+    destination.prefecture = prefecture
+    destination.distance_km = distance
 
-        destination.user = user
-        destination.prefecture = prefecture
-        destination.distance_km = distance
+    destination.save(
+        only=[
+            JapanDestinator.user,
+            JapanDestinator.prefecture,
+            JapanDestinator.distance_km,
+        ]
+    )
 
-        destination.save(
-            only=[
-                JapanDestinator.user,
-                JapanDestinator.prefecture,
-                JapanDestinator.distance_km,
-            ]
-        )
+
+def _delete_destination(
+    destination: JapanDestinator,
+) -> None:
+    """登録結果を削除する。"""
+    destination.delete_instance()
 
 
 @japan_destinator_bp.route("/")
@@ -124,15 +130,17 @@ def list() -> str:
 @japan_destinator_bp.route("/add", methods=["GET", "POST"])
 def add() -> str | Response | tuple[str, int]:
     """ランダム地点を生成して登録結果を追加する。"""
+    users = User.select().order_by(User.name)
     prefectures = Prefecture.select().order_by(Prefecture.id)
 
     if request.method == "POST":
         try:
-            user_name, prefecture = get_form_data()
+            user, prefecture = get_form_data()
         except ValueError as error:
             return (
                 render_template(
                     "japan_destinator_add.html",
+                    users=users,
                     prefectures=prefectures,
                     error=str(error),
                     form_data=request.form,
@@ -146,6 +154,7 @@ def add() -> str | Response | tuple[str, int]:
             return (
                 render_template(
                     "japan_destinator_add.html",
+                    users=users,
                     prefectures=prefectures,
                     error=f"ランダム地点の生成に失敗しました: {error}",
                     form_data=request.form,
@@ -155,7 +164,7 @@ def add() -> str | Response | tuple[str, int]:
 
         try:
             _save_destination(
-                user_name,
+                user,
                 prefecture,
                 lat,
                 lon,
@@ -164,6 +173,7 @@ def add() -> str | Response | tuple[str, int]:
             return (
                 render_template(
                     "japan_destinator_add.html",
+                    users=users,
                     prefectures=prefectures,
                     error="登録結果の保存に失敗しました。",
                     form_data=request.form,
@@ -175,6 +185,7 @@ def add() -> str | Response | tuple[str, int]:
 
     return render_template(
         "japan_destinator_add.html",
+        users=users,
         prefectures=prefectures,
         form_data={},
     )
@@ -187,7 +198,7 @@ def add() -> str | Response | tuple[str, int]:
 def edit(
     japan_destinator_id: int,
 ) -> str | Response | tuple[str, int]:
-    """登録結果を編集する。"""
+    """登録結果を編集・削除する。"""
     destination = JapanDestinator.get_or_none(
         JapanDestinator.id == japan_destinator_id
     )
@@ -195,16 +206,36 @@ def edit(
     if destination is None:
         return redirect(url_for("japan_destinator.list"))
 
+    users = User.select().order_by(User.name)
     prefectures = Prefecture.select().order_by(Prefecture.id)
 
     if request.method == "POST":
+        if request.form.get("action") == "delete":
+            try:
+                _delete_destination(destination)
+            except PeeweeException:
+                return (
+                    render_template(
+                        "japan_destinator_edit.html",
+                        destination=destination,
+                        users=users,
+                        prefectures=prefectures,
+                        error="登録結果の削除に失敗しました。",
+                        form_data=request.form,
+                    ),
+                    500,
+                )
+
+            return redirect(url_for("japan_destinator.list"))
+
         try:
-            user_name, prefecture = get_form_data()
+            user, prefecture = get_form_data()
         except ValueError as error:
             return (
                 render_template(
                     "japan_destinator_edit.html",
                     destination=destination,
+                    users=users,
                     prefectures=prefectures,
                     error=str(error),
                     form_data=request.form,
@@ -215,7 +246,7 @@ def edit(
         try:
             _update_destination(
                 destination,
-                user_name,
+                user,
                 prefecture,
             )
         except PeeweeException:
@@ -223,6 +254,7 @@ def edit(
                 render_template(
                     "japan_destinator_edit.html",
                     destination=destination,
+                    users=users,
                     prefectures=prefectures,
                     error="登録結果の更新に失敗しました。",
                     form_data=request.form,
@@ -235,6 +267,10 @@ def edit(
     return render_template(
         "japan_destinator_edit.html",
         destination=destination,
+        users=users,
         prefectures=prefectures,
-        form_data={},
+        form_data={
+            "user_id": str(destination.user.id),
+            "prefecture_id": str(destination.prefecture.id),
+        },
     )
